@@ -1,7 +1,9 @@
 import { readLines } from "../../file-reader.js";
 
+let counter = 0; // > barcode instructions counter
 const barcodes = [];
-const availableColors = "roygbv";
+const colors = "roygbv"; // > barcode colors - r(red), o(orange), y(yellow), g(green), b(blue), v(violet)
+
 const lines = readLines("./sample");
 
 while (true) {
@@ -10,8 +12,6 @@ while (true) {
 
   barcodes.push(line);
 }
-
-let instructionsCounter = 0;
 
 for (let i = 0; i < barcodes.length; i++) {
   let colorIdx = {};
@@ -22,56 +22,50 @@ for (let i = 0; i < barcodes.length; i++) {
     if (barcode[j] === "?") continue;
 
     colorIdx[j] = barcode[j];
+    if (j !== barcode.length - 1) continue;
 
-    if (j === barcode.length - 1) {
-      const colors = Object.values(colorIdx).join("");
-      const n = barcodeInstructions(barcode, colorIdx, colors);
-      instructionsCounter += n;
-    }
-  }
-}
+    const word = Object.values(colorIdx).join("");
 
-function barcodeInstructions(barcode, colorIdx, colors) {
-  console.log("variables", barcode, colorIdx, colors);
-  const indexes = Object.keys(colorIdx);
+    // > run until I find a match
+    // > increase word size when none of the word sequence match
+    // > letters can be any out of six
+    const sequences = wordSequences(word);
 
-  if (colors.length <= 1) return 1;
-
-  for (let i = 0; i < colors.length; i++) {
-    const color = colors[0];
-    const missingColors = `${colors.slice(0, i)}${colors.slice(i + 1)}`;
-    const innerSequence = barcodeInstructions(barcode, colorIdx, missingColors);
-
-    for (const sequence in innerSequence) {
+    // > test each of the sequences for a barcode match
+    // > we should be able to proccess each sequence on the fly
+    for (let i = 0; i < sequences.length; i++) {
       let trialBarcode = "";
-      let word = `${color}${sequence}`;
-      let times = Math.floor(barcode.length / word);
+      const sequence = sequences[i];
 
-      console.log(trialBarcode);
+      while (true) {
+        trialBarcode = `${trialBarcode}${sequence}`;
+        const gap = barcode.length - trialBarcode.length;
 
-      for (let j = 1; j <= times; j++) {
-        trialBarcode = `${trialBarcode}`;
+        if (gap === 0) break;
+        if (gap > sequence.length) continue;
 
-        if (j === times && barcode.length > trialBarcode.length) {
-          trialBarcode = `${trialBarcode}${barcode.slice(trialBarcode.length + 1)}`;
-        }
+        trialBarcode = `${trialBarcode}${sequence.slice(0, gap)}`;
       }
 
-      for (let k = 0; k < indexes.length; k++) {
-        const idx = indexes[k];
+      const isMatch = Object.keys(colorIdx).some((el) => trialBarcode[el] !== colorIdx[el]);
+      if (!isMatch) continue;
 
-        if (trialBarcode[idx] !== colorIdx[idx]) {
-          for (const color of availableColors) {
-            const nextColors = `${colors}${color}`;
-            return barcodeInstructions(barcode, colorIdx, nextColors);
-          }
-        }
-
-        if (k !== indexes.length - 1) continue;
-        return trialBarcode.length;
-      }
+      counter += sequence.length;
+      break;
     }
   }
 }
 
-console.log(instructionsCounter);
+function wordSequences(word) {
+  let sequences = [];
+
+  for (let i = 0; i < word.length; i++) {
+    const current = word[i];
+    const missing = `${word.slice(0, i)}${word.slice(i + 1)}`;
+
+    sequences.push(`${current}${missing}`);
+    wordSequences(missing);
+  }
+
+  return sequences;
+}
