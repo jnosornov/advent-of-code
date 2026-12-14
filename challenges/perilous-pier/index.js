@@ -27,17 +27,25 @@ for (let i = 0; i < barcodes.length; i++) {
 
   const word = Object.values(colorIdx).join("");
 
+  // > skip when barcode has less than 2 letters
+  if (word.length <= 1) {
+    console.log(`sequence length: ${1}`);
+    counter++;
+    continue;
+  }
+
   // > run until I find a match
   // > increase word size when none of the word sequence match
   // > letters can be any out of the six colors
 
   while (!sequenceFound) {
-    for (let i = 0; i < colors.length; i++) {
-      targetWord.length === 0 ? (targetWord = word) : `${targetWord}${colors[i]}`;
+    for (let k = 0; k < colors.length; k++) {
+      targetWord.length === 0 ? (targetWord = word) : `${targetWord}${colors[k]}`;
       console.log("target word", targetWord);
 
       const sequences = wordSequences(targetWord);
 
+      console.log(sequences);
       // > test each of the sequences for a barcode match
       // > we should be able to proccess each sequence on the fly
       for (let i = 0; i < sequences.length; i++) {
@@ -52,12 +60,14 @@ for (let i = 0; i < barcodes.length; i++) {
           if (gap > sequence.length) continue;
 
           trialBarcode = `${trialBarcode}${sequence.slice(0, gap)}`;
+          break;
         }
 
         sequenceFound = Object.keys(colorIdx).some((el) => trialBarcode[el] !== colorIdx[el]);
         if (!sequenceFound) continue;
 
         counter += sequence.length;
+        console.log(`sequence length: ${sequence.length}`);
         break;
       }
 
