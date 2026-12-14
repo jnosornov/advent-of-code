@@ -15,43 +15,55 @@ while (true) {
 
 for (let i = 0; i < barcodes.length; i++) {
   let colorIdx = {};
+  let targetWord = "";
+  let sequenceFound = false;
   const barcode = barcodes[i];
 
   for (let j = 0; j < barcode.length; j++) {
     // > skip unknown barcode colors
     if (barcode[j] === "?") continue;
-
     colorIdx[j] = barcode[j];
-    if (j !== barcode.length - 1) continue;
+  }
 
-    const word = Object.values(colorIdx).join("");
+  const word = Object.values(colorIdx).join("");
 
-    // > run until I find a match
-    // > increase word size when none of the word sequence match
-    // > letters can be any out of six
-    const sequences = wordSequences(word);
+  // > run until I find a match
+  // > increase word size when none of the word sequence match
+  // > letters can be any out of the six colors
 
-    // > test each of the sequences for a barcode match
-    // > we should be able to proccess each sequence on the fly
-    for (let i = 0; i < sequences.length; i++) {
-      let trialBarcode = "";
-      const sequence = sequences[i];
+  while (!sequenceFound) {
+    for (let i = 0; i < colors.length; i++) {
+      targetWord.length === 0 ? (targetWord = word) : `${targetWord}${colors[i]}`;
+      console.log("target word", targetWord);
 
-      while (true) {
-        trialBarcode = `${trialBarcode}${sequence}`;
-        const gap = barcode.length - trialBarcode.length;
+      const sequences = wordSequences(targetWord);
 
-        if (gap === 0) break;
-        if (gap > sequence.length) continue;
+      // > test each of the sequences for a barcode match
+      // > we should be able to proccess each sequence on the fly
+      for (let i = 0; i < sequences.length; i++) {
+        let trialBarcode = "";
+        const sequence = sequences[i];
 
-        trialBarcode = `${trialBarcode}${sequence.slice(0, gap)}`;
+        while (true) {
+          trialBarcode = `${trialBarcode}${sequence}`;
+          const gap = barcode.length - trialBarcode.length;
+
+          if (gap === 0) break;
+          if (gap > sequence.length) continue;
+
+          trialBarcode = `${trialBarcode}${sequence.slice(0, gap)}`;
+        }
+
+        sequenceFound = Object.keys(colorIdx).some((el) => trialBarcode[el] !== colorIdx[el]);
+        if (!sequenceFound) continue;
+
+        counter += sequence.length;
+        break;
       }
 
-      const isMatch = Object.keys(colorIdx).some((el) => trialBarcode[el] !== colorIdx[el]);
-      if (!isMatch) continue;
-
-      counter += sequence.length;
-      break;
+      // > skips ourfelves if we are checking word or sequence have been found
+      const isFirstPass = targetWord.length === word.length;
+      if (isFirstPass || sequenceFound) break;
     }
   }
 }
@@ -69,3 +81,5 @@ function wordSequences(word) {
 
   return sequences;
 }
+
+console.log(counter);
