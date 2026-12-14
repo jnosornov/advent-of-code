@@ -39,13 +39,13 @@ for (let i = 0; i < barcodes.length; i++) {
   // > letters can be any out of the six colors
 
   while (!sequenceFound) {
+    // > for each letter we are adding we do a for of colors - key idea
     for (let k = 0; k < colors.length; k++) {
-      targetWord.length === 0 ? (targetWord = word) : `${targetWord}${colors[k]}`;
-      console.log("target word", targetWord);
+      targetWord.length === 0 ? (targetWord = word) : (targetWord = `${targetWord}${colors[k]}`);
 
+      console.log("target word", targetWord);
       const sequences = wordSequences(targetWord);
 
-      console.log(sequences);
       // > test each of the sequences for a barcode match
       // > we should be able to proccess each sequence on the fly
       for (let i = 0; i < sequences.length; i++) {
@@ -63,11 +63,12 @@ for (let i = 0; i < barcodes.length; i++) {
           break;
         }
 
-        sequenceFound = Object.keys(colorIdx).some((el) => trialBarcode[el] !== colorIdx[el]);
+        sequenceFound = Object.keys(colorIdx).every((el) => trialBarcode[el] === colorIdx[el]);
         if (!sequenceFound) continue;
 
+        console.log(`sequence ${sequence}`);
         counter += sequence.length;
-        console.log(`sequence length: ${sequence.length}`);
+        console.log(`  sequence length: ${sequence.length}`);
         break;
       }
 
